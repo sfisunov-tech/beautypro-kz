@@ -3,454 +3,1307 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BeautyPro KZ — CRM и B2B-поставки для мастеров</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>BeautyPro KZ — Онлайн-запись, CRM и B2B Склад</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f3f4f6; }
-    .tab-active { color: #059669; border-bottom: 2px solid #059669; font-weight: 600; }
+    :root {
+      --bg: #fdf8f6;
+      --bg-grad: linear-gradient(180deg, #fffaf8 0%, #f5ece8 100%);
+      --card: #ffffff;
+      --card-soft: #faf5f2;
+      --border: #eadcd5;
+      --text: #1f1a18;
+      --muted: #786b65;
+      --accent: #c86d51;
+      --accent-dark: #a85238;
+      --accent-bg: rgba(200, 109, 81, 0.12);
+      --emerald: #0f766e;
+      --emerald-bg: #e6f4f1;
+      --gold: #b45309;
+      --gold-bg: #fef3c7;
+      --rose: #be123c;
+      --rose-bg: #ffe4e6;
+      --shadow: 0 6px 20px rgba(65, 42, 33, 0.06);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 0 0 88px 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      background-image: var(--bg-grad);
+      min-height: 100vh;
+      color: var(--text);
+      font-size: 14px;
+    }
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .header-card {
+      background: linear-gradient(135deg, #2c221e 0%, #44332d 100%);
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 25px rgba(44, 34, 30, 0.18);
+    }
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .master-name {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+    .master-sub {
+      font-size: 12px;
+      color: #d6c7c0;
+      margin-top: 3px;
+    }
+    .badge-city {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fbd5c8;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stat-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .stat-label {
+      font-size: 11px;
+      color: #d6c7c0;
+      margin-bottom: 4px;
+    }
+    .stat-val {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .stat-val.gold { color: #fcd34d; }
+    .stat-val.emerald { color: #6ee7b7; }
+
+    .share-bar {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      gap: 8px;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.98); opacity: 0.85; }
+    .btn-full { width: 100%; }
+    .btn-primary { background: var(--accent); color: #ffffff; box-shadow: 0 4px 12px rgba(200, 109, 81, 0.28); }
+    .btn-emerald { background: var(--emerald); color: #ffffff; }
+    .btn-gold { background: #d97706; color: #ffffff; }
+    .btn-rose { background: var(--rose-bg); color: var(--rose); border: 1px solid #fecdd3; }
+    .btn-soft { background: var(--card-soft); color: var(--text); border: 1px solid var(--border); }
+    .btn-glass { background: rgba(255,255,255,0.14); color: #ffffff; border: 1px solid rgba(255,255,255,0.2); }
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 9px; }
+
+    .section-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 16px 0 10px 0;
+    }
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+    .appt-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+    .client-title {
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .traffic-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .dot-green { background: #10b981; }
+    .dot-yellow { background: #f59e0b; }
+    .dot-red { background: #f43f5e; }
+
+    .pill {
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .pill-plan { background: var(--accent-bg); color: var(--accent-dark); }
+    .pill-done { background: var(--emerald-bg); color: var(--emerald); }
+    .pill-noshow { background: var(--rose-bg); color: var(--rose); }
+    .pill-kaspi { background: var(--gold-bg); color: var(--gold); }
+
+    .formula-box {
+      background: var(--card-soft);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin: 9px 0 12px 0;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+    .appt-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 14px;
+      margin-bottom: 12px;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #ffffff;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .date-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+    }
+    .date-chip {
+      flex: 0 0 auto;
+      min-width: 72px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      text-align: center;
+      cursor: pointer;
+    }
+    .date-chip.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    .date-chip .d-day { font-size: 11px; opacity: 0.85; }
+    .date-chip .d-num { font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+    .time-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .time-slot {
+      padding: 10px 4px;
+      border-radius: 10px;
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .time-slot.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+      box-shadow: 0 3px 10px rgba(200, 109, 81, 0.25);
+    }
+    .time-slot.busy {
+      background: #f1ece9;
+      color: #b5a9a3;
+      border-color: #e6deda;
+      text-decoration: line-through;
+      cursor: not-allowed;
+    }
+
+    .pay-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .pay-opt {
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--card-soft);
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .pay-opt.active {
+      border-color: var(--accent);
+      background: var(--accent-bg);
+      color: var(--accent-dark);
+    }
+    .pay-opt.disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0 12px 0;
+      z-index: 50;
+      box-shadow: 0 -4px 16px rgba(0,0,0,0.04);
+    }
+    .nav-item {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .nav-item.active {
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .nav-icon { font-size: 18px; }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 26, 24, 0.55);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      background: var(--card);
+      border-radius: 22px 22px 0 0;
+      width: 100%;
+      max-width: 480px;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .filter-pills {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      overflow-x: auto;
+    }
+    .fpill {
+      padding: 7px 13px;
+      border-radius: 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .fpill.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 6px 0;
+    }
+    .price-now { font-size: 16px; font-weight: 700; color: var(--emerald); }
+    .price-old { font-size: 12px; color: var(--muted); text-decoration: line-through; }
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #2c221e;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 13px;
+      z-index: 200;
+      display: none;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
   </style>
 </head>
-<body class="pb-20">
-  <div class="max-w-md mx-auto bg-white min-h-screen shadow-lg flex flex-col">
-    <!-- Шапка -->
-    <header class="bg-emerald-700 text-white p-4 rounded-b-2xl shadow">
-      <div class="flex justify-between items-center">
-        <div>
-          <span class="text-xs uppercase tracking-wider bg-emerald-800 px-2 py-0.5 rounded">Казахстан · KZT</span>
-          <h1 class="text-lg font-bold mt-1" id="masterNameDisplay">Загрузка профиля...</h1>
-          <p class="text-xs text-emerald-100" id="masterCityDisplay">Алматы · Маникюр и педикюр</p>
-        </div>
-        <button onclick="openProfileModal()" class="bg-emerald-600 hover:bg-emerald-500 text-xs px-3 py-1.5 rounded-lg border border-emerald-400">
-          Сменить мастера
-        </button>
-      </div>
+<body>
 
-      <!-- Финансовый блок и скоринг -->
-      <div class="grid grid-cols-2 gap-3 mt-4 bg-emerald-800/70 p-3 rounded-xl">
-        <div>
-          <div class="text-xs text-emerald-200">Подтверждённый оборот</div>
-          <div class="text-lg font-bold" id="revenueDisplay">0 ₸</div>
-        </div>
-        <div>
-          <div class="text-xs text-emerald-200">Лимит рассрочки (0%)</div>
-          <div class="text-lg font-bold text-amber-300" id="limitDisplay">0 ₸</div>
-        </div>
-      </div>
-      <div class="mt-2 text-[11px] text-emerald-100">
-        💡 Завершайте записи в календаре — лимит рассрочки на оборудование растёт автоматически (30% от оборота).
-      </div>
-    </header>
+<div id="toast" class="toast"></div>
 
-    <!-- Навигация -->
-    <nav class="flex border-b bg-white sticky top-0 z-10 text-sm">
-      <button onclick="switchTab('crm')" id="tab-crm" class="flex-1 py-3 text-center tab-active">📅 Записи</button>
-      <button onclick="switchTab('shop')" id="tab-shop" class="flex-1 py-3 text-center text-gray-500">🛍 Склад (-13%)</button>
-      <button onclick="switchTab('orders')" id="tab-orders" class="flex-1 py-3 text-center text-gray-500">📦 Заказы</button>
-    </nav>
-
-    <!-- Вкладка 1: CRM Записи -->
-    <main id="view-crm" class="p-4 flex-1 space-y-4">
-      <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200">
-        <h2 class="text-sm font-semibold text-gray-800 mb-2.5">+ Новая запись клиента</h2>
-        <div class="space-y-2.5">
-          <input id="clientName" type="text" placeholder="Имя клиента (например, Айгерим)" class="w-full p-2.5 text-sm border rounded-lg bg-white" />
-          <div class="grid grid-cols-2 gap-2">
-            <input id="serviceName" type="text" placeholder="Услуга (Маникюр)" class="w-full p-2.5 text-sm border rounded-lg bg-white" />
-            <input id="servicePrice" type="number" placeholder="Цена, ₸ (8000)" class="w-full p-2.5 text-sm border rounded-lg bg-white" />
-          </div>
-          <button onclick="addAppointment()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 rounded-lg text-sm transition">
-            Добавить в расписание
-          </button>
-        </div>
-      </div>
-
-      <div>
-        <div class="flex justify-between items-center mb-2">
-          <h3 class="text-sm font-semibold text-gray-700">Мои записи</h3>
-          <span class="text-xs text-gray-400" id="appCount">0 шт.</span>
-        </div>
-        <div id="appointmentsList" class="space-y-2.5">
-          <p class="text-xs text-gray-400 text-center py-6">Загрузка записей...</p>
-        </div>
-      </div>
-    </main>
-
-    <!-- Вкладка 2: B2B Магазин (экономия 13%) -->
-    <main id="view-shop" class="p-4 flex-1 space-y-4 hidden">
-      <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs text-amber-900">
-        <strong>Прямые поставки со склада в Алматы:</strong> ваша цена на <strong>13% ниже</strong> рынка и дилеров. Оборудование доступно в рассрочку 0% в пределах вашего лимита.
-      </div>
-
-      <div class="flex gap-2 text-xs">
-        <button onclick="filterProducts('ALL')" class="px-3 py-1.5 rounded-full bg-emerald-600 text-white font-medium" id="flt-ALL">Все товары</button>
-        <button onclick="filterProducts('Расходники')" class="px-3 py-1.5 rounded-full bg-gray-200 text-gray-700" id="flt-Расходники">Расходники</button>
-        <button onclick="filterProducts('Оборудование')" class="px-3 py-1.5 rounded-full bg-gray-200 text-gray-700" id="flt-Оборудование">Оборудование</button>
-      </div>
-
-      <div id="productsList" class="space-y-3">
-        <p class="text-xs text-gray-400 text-center py-6">Загрузка каталога склада...</p>
-      </div>
-    </main>
-
-    <!-- Вкладка 3: Заказы и рассрочки -->
-    <main id="view-orders" class="p-4 flex-1 space-y-3 hidden">
-      <h2 class="text-sm font-semibold text-gray-700">История закупок и рассрочек</h2>
-      <div id="ordersList" class="space-y-2.5">
-        <p class="text-xs text-gray-400 text-center py-6">Загрузка заказов...</p>
-      </div>
-    </main>
+<!-- ==================== РЕЖИМ ОНЛАЙН-ЗАПИСИ КЛИЕНТА ==================== -->
+<div id="clientBookingView" class="container" style="display:none;">
+  <div class="header-card">
+    <div class="top-row" style="margin-bottom:8px;">
+      <div class="badge-city">ОНЛАЙН-ЗАПИСЬ • BEAUTYPRO KZ</div>
+      <button class="btn btn-glass btn-sm" onclick="backToMasterCabinet()">← В кабинет мастера</button>
+    </div>
+    <div id="cbMasterName" class="master-name">Загрузка мастера...</div>
+    <div id="cbMasterInfo" class="master-sub">Алматы • Проверенный специалист</div>
   </div>
 
-  <!-- Модальное окно профиля мастера -->
-  <div id="profileModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl p-5 w-full max-w-sm space-y-3">
-      <h3 class="font-bold text-base">Профиль мастера (Казахстан)</h3>
-      <p class="text-xs text-gray-500">Введите данные для тестирования работы CRM и скоринга:</p>
-      <input id="inputMasterName" type="text" placeholder="Имя мастера (Алия Смагулова)" class="w-full p-2.5 text-sm border rounded-lg" />
-      <select id="inputMasterCity" class="w-full p-2.5 text-sm border rounded-lg bg-white">
-        <option value="Алматы">Алматы</option>
-        <option value="Астана">Астана</option>
-        <option value="Шымкент">Шымкент</option>
-        <option value="Караганда">Караганда</option>
-      </select>
-      <input id="inputMasterSpec" type="text" placeholder="Специализация (Маникюр / Барбер)" class="w-full p-2.5 text-sm border rounded-lg" />
-      <div class="flex gap-2 pt-2">
-        <button onclick="closeProfileModal()" class="flex-1 py-2 text-sm border rounded-lg text-gray-600">Отмена</button>
-        <button onclick="saveNewMaster()" class="flex-1 py-2 text-sm bg-emerald-600 text-white rounded-lg font-medium">Сохранить</button>
+  <div class="card">
+    <div class="section-title" style="margin-bottom:12px;">Запись на процедуру в 3 шага</div>
+
+    <label>1. Выберите услугу</label>
+    <select id="cbService" onchange="refreshPaymentOptions()">
+      <option value="Маникюр с укреплением и покрытием|12000">Маникюр с покрытием гель-лак — 12 000 ₸</option>
+      <option value="Педикюр полный с покрытием|15000">Педикюр полный — 15 000 ₸</option>
+      <option value="Мужская стрижка + оформление бороды|9000">Стрижка + борода (Барбер) — 9 000 ₸</option>
+      <option value="Ламинирование ресниц и коррекция бровей|13500">Ресницы + брови — 13 500 ₸</option>
+      <option value="Чистка лица / уходовая процедура|18000">Косметология / уход — 18 000 ₸</option>
+    </select>
+
+    <label>2. Выберите день</label>
+    <div id="cbDateStrip" class="date-strip"></div>
+
+    <label>3. Выберите свободное время</label>
+    <div id="cbTimeGrid" class="time-grid"></div>
+
+    <label>4. Ваш номер телефона (проверка статуса и бонусов)</label>
+    <input type="tel" id="cbPhone" placeholder="+7 (700) 000-00-00" onblur="checkClientReliability()" />
+    <div id="cbReliabilityNotice" style="font-size:12px; margin-bottom:10px;"></div>
+
+    <label>5. Ваше имя</label>
+    <input type="text" id="cbName" placeholder="Например: Айгерим" />
+
+    <label>6. Способ оплаты визита</label>
+    <div class="pay-toggle">
+      <div id="optCash" class="pay-opt active" onclick="selectPaymentMode('cash')">💵 Наличными у мастера</div>
+      <div id="optKaspi" class="pay-opt" onclick="selectPaymentMode('kaspi')">💳 Задаток через Kaspi</div>
+    </div>
+
+    <!-- Блок защиты от неявки при оплате наличными -->
+    <div id="cashProtectionBox" class="formula-box" style="border-color: var(--emerald); background: var(--emerald-bg);">
+      <div id="cashProtectionTitle" style="font-weight:700; color:var(--emerald); margin-bottom:4px;">🛡️ Защита времени при оплате наличными</div>
+      <div id="cashProtectionText" style="font-size:12px; line-height:1.4; margin-bottom:8px;">
+        Оплата наличными на месте без предоплаты. За 3 часа до визита бот пришлёт запрос на подтверждение — если не ответить, бронь снимается автоматически. При визите вовремя начислим <b>+500 ₸ бонусов</b>!
       </div>
+      <label id="cashConfirmLabel" style="margin:0; color:var(--text);">
+        <input type="checkbox" id="cbCashConfirm" style="width:auto; margin-right:6px;" />
+        Обязуюсь прийти вовремя или отменить визит заранее
+      </label>
+    </div>
+
+    <!-- Блок депозита через Kaspi -->
+    <div id="kaspiDepositBox" class="formula-box" style="border-color: var(--gold); background: #fffbeb; display:none;">
+      <div style="font-weight:700; color:var(--gold); margin-bottom:4px;">💳 Возвратный депозит через Kaspi</div>
+      <div id="kaspiDepositText" style="font-size:12px; line-height:1.4; margin-bottom:8px;"></div>
+      <label style="margin:0; color:var(--text);">
+        <input type="checkbox" id="cbKaspiConfirm" style="width:auto; margin-right:6px;" />
+        Я перевёл(а) депозит по номеру Kaspi мастера
+      </label>
+    </div>
+
+    <button class="btn btn-primary btn-full" onclick="submitClientBooking()">✅ Записаться на выбранное время</button>
+  </div>
+
+  <div id="cbSuccessCard" class="card" style="display:none; border-color:var(--emerald); background: var(--emerald-bg);">
+    <div style="font-size:16px; font-weight:700; color:var(--emerald); margin-bottom:6px;">🎉 Вы успешно записаны!</div>
+    <div id="cbSuccessDetails" style="font-size:13px; color:var(--text); line-height:1.45;"></div>
+  </div>
+</div>
+
+<!-- ==================== РАБОЧИЙ КАБИНЕТ МАСТЕРА ==================== -->
+<div id="masterAppView" class="container" style="display:none;">
+  <div class="header-card">
+    <div class="top-row">
+      <div>
+        <div id="mName" class="master-name">Загрузка...</div>
+        <div id="mSpec" class="master-sub">Алматы • Telegram ID привязан</div>
+      </div>
+      <div id="mCityBadge" class="badge-city">KZ • KZT</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Подтверждённый оборот</div>
+        <div id="mRevenue" class="stat-val emerald">0 ₸</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Лимит рассрочки 0%</div>
+        <div id="mLimit" class="stat-val gold">0 ₸</div>
+      </div>
+    </div>
+
+    <div class="share-bar">
+      <button class="btn btn-glass btn-full" onclick="copyClientBookingLink()">🔗 Ссылка записи для Instagram</button>
+      <button class="btn btn-glass" onclick="previewClientBooking()" title="Посмотреть глазами клиента">👁️</button>
+      <button class="btn btn-glass" onclick="openSettingsModal()" title="Настройки Kaspi и профиля">⚙️</button>
     </div>
   </div>
 
-  <script>
-    const SUPABASE_URL = "https://pomnyltecacqmlrishut.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_sJFtLFekpagdEMOktHmcJA_-CJIQxai";
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  <!-- ВКЛАДКА 1: ЗАПИСИ И ФОРМУЛЫ -->
+  <div id="tab-appts" class="tab-pane active">
+    <div class="section-hdr">
+      <div class="section-title">📅 Записи и светофор клиентов</div>
+      <button class="btn btn-primary btn-sm" onclick="openNewApptModal()">+ Запись</button>
+    </div>
+    <div id="apptsList"></div>
+  </div>
 
-    let currentMaster = null;
-    let allProducts = [];
-    let currentFilter = 'ALL';
+  <!-- ВКЛАДКА 2: СКЛАД (-13%) И РАССРОЧКА -->
+  <div id="tab-store" class="tab-pane">
+    <div class="section-hdr">
+      <div class="section-title">📦 B2B Склад (-13% от рынка)</div>
+    </div>
+    <div class="filter-pills">
+      <button class="fpill active" onclick="filterProducts('Все', this)">Все товары</button>
+      <button class="fpill" onclick="filterProducts('Расходники', this)">Расходники (-13%)</button>
+      <button class="fpill" onclick="filterProducts('Оборудование', this)">Оборудование 0%</button>
+    </div>
+    <div id="productsList"></div>
+  </div>
 
-    function formatKZT(val) {
-      return Number(val || 0).toLocaleString('ru-RU') + ' ₸';
+  <!-- ВКЛАДКА 3: МОИ ЗАКАЗЫ -->
+  <div id="tab-orders" class="tab-pane">
+    <div class="section-hdr">
+      <div class="section-title">🚚 Мои заказы и рассрочки</div>
+    </div>
+    <div id="ordersList"></div>
+  </div>
+</div>
+
+<!-- Нижняя навигация мастера -->
+<div id="bottomNav" class="nav-bar" style="display:none;">
+  <button class="nav-item active" onclick="switchTab('appts', this)">
+    <span class="nav-icon">📅</span>
+    <span>Записи</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('store', this)">
+    <span class="nav-icon">📦</span>
+    <span>Склад -13%</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('orders', this)">
+    <span class="nav-icon">🧾</span>
+    <span>Заказы</span>
+  </button>
+</div>
+
+<!-- МОДАЛКА: НОВАЯ ЗАПИСЬ -->
+<div id="modalNewAppt" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="top-row">
+      <div class="section-title">Новая запись клиента</div>
+      <button class="btn btn-soft btn-sm" onclick="closeModal('modalNewAppt')">✕</button>
+    </div>
+    <label>Имя клиента</label>
+    <input type="text" id="naClientName" placeholder="Например: Динара" />
+    <label>Телефон клиента (для светофора надёжности)</label>
+    <input type="tel" id="naClientPhone" placeholder="+7 701 123 45 67" />
+    <label>Услуга</label>
+    <input type="text" id="naService" placeholder="Маникюр + укрепление гелем" />
+    <label>Стоимость услуги (₸)</label>
+    <input type="number" id="naPrice" value="12000" />
+    <label>Дата и время</label>
+    <input type="datetime-local" id="naTime" />
+    <label>Карточка формулы / оттенка (необязательно)</label>
+    <textarea id="naFormula" rows="2" placeholder="Например: База Strong, цвет Luxio #142, 2 слоя"></textarea>
+    <button class="btn btn-primary btn-full" onclick="createMasterAppt()">Сохранить в расписание</button>
+  </div>
+</div>
+
+<!-- МОДАЛКА: КАРТОЧКА ФОРМУЛЫ И ЗАМЕТОК -->
+<div id="modalFormula" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="top-row">
+      <div class="section-title">🧪 Карточка формулы клиента</div>
+      <button class="btn btn-soft btn-sm" onclick="closeModal('modalFormula')">✕</button>
+    </div>
+    <div id="fClientTitle" style="font-weight:700; margin-bottom:8px; color:var(--accent);"></div>
+    <label>Использованные материалы, оттенки, пропорции краски, фото-заметки</label>
+    <textarea id="fText" rows="4" placeholder="Запишите формулу: например, база 15мл + оттенок №08..."></textarea>
+    <button class="btn btn-primary btn-full" onclick="saveFormula()">💾 Сохранить карточку формулы</button>
+  </div>
+</div>
+
+<!-- МОДАЛКА: НАСТРОЙКИ KASPI И ПРОФИЛЯ -->
+<div id="modalSettings" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="top-row">
+      <div class="section-title">⚙️ Настройки мастера и Kaspi депозита</div>
+      <button class="btn btn-soft btn-sm" onclick="closeModal('modalSettings')">✕</button>
+    </div>
+    <label>Ваше имя / название студии</label>
+    <input type="text" id="setFullName" />
+    <label>Город</label>
+    <select id="setCity">
+      <option value="Алматы">Алматы</option>
+      <option value="Астана">Астана</option>
+      <option value="Шымкент">Шымкент</option>
+      <option value="Караганда">Караганда</option>
+      <option value="Актобе">Актобе</option>
+    </select>
+    <label>Специализация</label>
+    <input type="text" id="setSpecialty" placeholder="Маникюр, барбер, брови..." />
+    <label>Номер телефона или ссылка Kaspi Pay для депозитов</label>
+    <input type="text" id="setKaspiPhone" placeholder="+7 777 000 00 00 (Kaspi)" />
+    <label>Размер возвратного депозита при оплате через Kaspi (₸)</label>
+    <input type="number" id="setDepositAmount" value="1500" />
+    <button class="btn btn-primary btn-full" onclick="saveMasterSettings()">Сохранить настройки</button>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://pomnyltecacqmlrishut.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_sJFtLFekpagdEMOktHmcJA_-CJIQxai";
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+  }
+
+  let currentMaster = null;
+  let allProducts = [];
+  let currentProductFilter = "Все";
+  let editingApptId = null;
+
+  function getLocalMeta(key, fallback) {
+    try {
+      const val = localStorage.getItem(key);
+      return val ? JSON.parse(val) : fallback;
+    } catch (e) { return fallback; }
+  }
+  function setLocalMeta(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+
+  function showToast(msg, isError = false) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.style.background = isError ? "#be123c" : "#2c221e";
+    el.style.color = "#ffffff";
+    el.style.display = "block";
+    setTimeout(() => { el.style.display = "none"; }, 3000);
+  }
+
+  function formatKZT(num) {
+    return Number(num || 0).toLocaleString("ru-RU") + " ₸";
+  }
+
+  async function initApp() {
+    const urlParams = new URLSearchParams(window.location.search);
+    let bookMasterId = urlParams.get("book");
+
+    if (!bookMasterId && tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
+      const sp = tg.initDataUnsafe.start_param;
+      if (sp.startsWith("book_")) {
+        bookMasterId = sp.replace("book_", "");
+      }
     }
 
-    async function initApp() {
-      const savedId = localStorage.getItem('beauty_kz_master_id');
-      if (savedId) {
-        const { data } = await sb.from('masters').select('*').eq('id', savedId).single();
-        if (data) currentMaster = data;
-      }
-
-      if (!currentMaster) {
-        const { data: list } = await sb.from('masters').select('*').limit(1);
-        if (list && list.length > 0) {
-          currentMaster = list[0];
-        } else {
-          const { data: created, error } = await sb.from('masters').insert([{
-            full_name: 'Алия Смагулова (Демо-мастер)',
-            city: 'Алматы',
-            specialty: 'Маникюр и педикюр',
-            country: 'KZ'
-          }]).select().single();
-          if (error) {
-            alert('Ошибка доступа к таблице masters. Проверьте настройки RLS в Supabase: ' + error.message);
-            return;
-          }
-          currentMaster = created;
-        }
-        localStorage.setItem('beauty_kz_master_id', currentMaster.id);
-      }
-
-      renderMasterHeader();
-      await Promise.all([loadAppointments(), loadProducts(), loadOrders()]);
+    if (bookMasterId) {
+      await initClientBookingMode(bookMasterId);
+    } else {
+      await initMasterMode();
     }
+  }
 
-    function renderMasterHeader() {
-      if (!currentMaster) return;
-      document.getElementById('masterNameDisplay').innerText = currentMaster.full_name;
-      document.getElementById('masterCityDisplay').innerText = `${currentMaster.city} · ${currentMaster.specialty}`;
-      document.getElementById('revenueDisplay').innerText = formatKZT(currentMaster.total_revenue_kzt);
-      document.getElementById('limitDisplay').innerText = formatKZT(currentMaster.installment_limit_kzt);
+  // =========================================================
+  // 1. РЕЖИМ ОНЛАЙН-ЗАПИСИ КЛИЕНТА (НАЛИЧНЫЕ ИЛИ KASPI + СЛОТЫ)
+  // =========================================================
+  let bookingTargetMaster = null;
+  let clientStatus = "new"; // "trusted", "new", "blocked_cash"
+  let selectedPaymentMode = "cash"; // "cash" или "kaspi"
+  let selectedDateStr = "";
+  let selectedTimeStr = "";
+  let masterExistingAppts = [];
+
+  const STANDARD_SLOTS = ["09:00", "10:30", "12:00", "13:30", "15:00", "16:30", "18:00", "19:30"];
+
+  async function initClientBookingMode(masterId) {
+    document.getElementById("clientBookingView").style.display = "block";
+    document.getElementById("masterAppView").style.display = "none";
+    document.getElementById("bottomNav").style.display = "none";
+
+    const { data, error } = await sb.from("masters").select("*").eq("id", masterId).single();
+    if (error || !data) {
+      document.getElementById("cbMasterName").textContent = "Мастер не найден";
+      return;
     }
+    bookingTargetMaster = data;
+    document.getElementById("cbMasterName").textContent = data.full_name;
+    document.getElementById("cbMasterInfo").textContent = `${data.city || "Алматы"} • ${data.specialty || "Бьюти-мастер"}`;
 
-    async function refreshMaster() {
-      const { data } = await sb.from('masters').select('*').eq('id', currentMaster.id).single();
-      if (data) {
-        currentMaster = data;
-        renderMasterHeader();
-      }
-    }
+    const { data: appts } = await sb
+      .from("appointments")
+      .select("appointment_time, status")
+      .eq("master_id", masterId)
+      .neq("status", "Отменено");
+    masterExistingAppts = appts || [];
 
-    async function loadAppointments() {
-      const { data, error } = await sb
-        .from('appointments')
-        .select('*')
-        .eq('master_id', currentMaster.id)
-        .order('created_at', { ascending: false });
+    renderDateStrip();
+    refreshPaymentOptions();
+  }
 
-      const container = document.getElementById('appointmentsList');
-      if (error) {
-        container.innerHTML = `<p class="text-xs text-red-500">Ошибка загрузки: ${error.message}</p>`;
-        return;
-      }
+  function backToMasterCabinet() {
+    const cleanUrl = window.location.origin + window.location.pathname;
+    window.history.replaceState({}, document.title, cleanUrl);
+    document.getElementById("clientBookingView").style.display = "none";
+    initMasterMode();
+  }
 
-      document.getElementById('appCount').innerText = `${data.length} шт.`;
-      if (data.length === 0) {
-        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-6">Пока нет записей. Добавьте первого клиента выше!</p>`;
-        return;
-      }
+  function renderDateStrip() {
+    const strip = document.getElementById("cbDateStrip");
+    const daysNames = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+    const monthsNames = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+    let html = "";
 
-      container.innerHTML = data.map(app => {
-        const isDone = app.status === 'Выполнено';
-        return `
-          <div class="p-3 bg-white border rounded-xl flex justify-between items-center shadow-sm">
-            <div>
-              <div class="font-semibold text-sm text-gray-800">${app.client_name}</div>
-              <div class="text-xs text-gray-500">${app.service_name} · <strong class="text-gray-700">${formatKZT(app.price_kzt)}</strong></div>
-            </div>
-            <div>
-              ${isDone 
-                ? `<span class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-medium">✓ Выполнено</span>`
-                : `<button onclick="completeAppointment('${app.id}')" class="text-xs bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg font-medium">Завершить</button>`
-              }
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
+    for (let i = 0; i < 7; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() + i);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const dateKey = `${yyyy}-${mm}-${dd}`;
+      if (i === 0 && !selectedDateStr) selectedDateStr = dateKey;
 
-    async function addAppointment() {
-      const clientName = document.getElementById('clientName').value.trim();
-      const serviceName = document.getElementById('serviceName').value.trim();
-      const price = Number(document.getElementById('servicePrice').value);
+      const labelTop = i === 0 ? "Сегодня" : (i === 1 ? "Завтра" : daysNames[d.getDay()]);
+      const isActive = selectedDateStr === dateKey ? "active" : "";
 
-      if (!clientName || !serviceName || !price) {
-        alert('Заполните имя клиента, услугу и цену в тенге');
-        return;
-      }
-
-      const { error } = await sb.from('appointments').insert([{
-        master_id: currentMaster.id,
-        client_name: clientName,
-        service_name: serviceName,
-        price_kzt: price,
-        appointment_time: new Date().toISOString(),
-        status: 'Запланировано'
-      }]);
-
-      if (error) {
-        alert('Ошибка добавления: ' + error.message);
-        return;
-      }
-
-      document.getElementById('clientName').value = '';
-      document.getElementById('serviceName').value = '';
-      document.getElementById('servicePrice').value = '';
-      await loadAppointments();
-    }
-
-    async function completeAppointment(appId) {
-      const { error } = await sb
-        .from('appointments')
-        .update({ status: 'Выполнено' })
-        .eq('id', appId);
-
-      if (error) {
-        alert('Ошибка обновления статуса: ' + error.message);
-        return;
-      }
-
-      await refreshMaster();
-      await loadAppointments();
-      renderProducts();
-    }
-
-    async function loadProducts() {
-      const { data, error } = await sb
-        .from('products')
-        .select('*')
-        .eq('country', 'KZ')
-        .order('category', { ascending: false });
-
-      if (error) {
-        document.getElementById('productsList').innerHTML = `<p class="text-xs text-red-500">Ошибка склада: ${error.message}</p>`;
-        return;
-      }
-      allProducts = data || [];
-      renderProducts();
-    }
-
-    function filterProducts(cat) {
-      currentFilter = cat;
-      ['ALL', 'Расходники', 'Оборудование'].forEach(id => {
-        const btn = document.getElementById('flt-' + id);
-        if (id === cat) {
-          btn.className = "px-3 py-1.5 rounded-full bg-emerald-600 text-white font-medium";
-        } else {
-          btn.className = "px-3 py-1.5 rounded-full bg-gray-200 text-gray-700";
-        }
-      });
-      renderProducts();
-    }
-
-    function renderProducts() {
-      const container = document.getElementById('productsList');
-      const filtered = currentFilter === 'ALL' ? allProducts : allProducts.filter(p => p.category === currentFilter);
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-6">Товары не найдены</p>`;
-        return;
-      }
-
-      const limit = Number(currentMaster?.installment_limit_kzt || 0);
-
-      container.innerHTML = filtered.map(p => {
-        const canInstallment = p.is_installment_eligible && limit >= Number(p.master_price_kzt);
-        const saving = Number(p.market_price_kzt) - Number(p.master_price_kzt);
-        return `
-          <div class="p-3.5 bg-white border rounded-xl shadow-sm space-y-2">
-            <div class="flex justify-between items-start gap-2">
-              <div>
-                <span class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded ${p.category === 'Оборудование' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">${p.category}</span>
-                <h4 class="font-semibold text-sm text-gray-800 mt-1">${p.name}</h4>
-              </div>
-              <span class="text-[11px] text-gray-400 whitespace-nowrap">Склад: ${p.stock_qty} шт.</span>
-            </div>
-
-            <div class="flex items-baseline gap-2">
-              <span class="text-base font-bold text-emerald-700">${formatKZT(p.master_price_kzt)}</span>
-              <span class="text-xs text-gray-400 line-through">${formatKZT(p.market_price_kzt)}</span>
-              <span class="text-[11px] text-emerald-600 font-medium">Выгода ${formatKZT(saving)}</span>
-            </div>
-
-            <div class="flex gap-2 pt-1">
-              <button onclick="createOrder('${p.id}', ${p.master_price_kzt}, 'Оплата сразу', ${p.stock_qty})" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs py-2 rounded-lg font-medium">
-                Заказать со склада
-              </button>
-              ${p.is_installment_eligible ? (
-                canInstallment
-                  ? `<button onclick="createOrder('${p.id}', ${p.master_price_kzt}, 'Рассрочка 0%', ${p.stock_qty})" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white text-xs py-2 rounded-lg font-medium">В рассрочку 0%</button>`
-                  : `<button disabled class="flex-1 bg-gray-100 text-gray-400 text-[11px] py-2 rounded-lg cursor-not-allowed">Нужен лимит ${formatKZT(p.master_price_kzt)}</button>`
-              ) : ''}
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function createOrder(productId, price, paymentType, currentStock) {
-      if (currentStock <= 0) {
-        alert('Товар временно закончился на складе');
-        return;
-      }
-
-      const { error: orderErr } = await sb.from('orders').insert([{
-        master_id: currentMaster.id,
-        product_id: productId,
-        quantity: 1,
-        total_amount_kzt: price,
-        payment_type: paymentType,
-        status: 'Принят складом'
-      }]);
-
-      if (orderErr) {
-        alert('Ошибка оформления заказа: ' + orderErr.message);
-        return;
-      }
-
-      await sb.from('products').update({ stock_qty: currentStock - 1 }).eq('id', productId);
-
-      if (paymentType === 'Рассрочка 0%') {
-        const newLimit = Math.max(0, Number(currentMaster.installment_limit_kzt) - Number(price));
-        await sb.from('masters').update({ installment_limit_kzt: newLimit }).eq('id', currentMaster.id);
-        await refreshMaster();
-      }
-
-      alert(`Заказ оформлен (${paymentType})! Остаток на складе обновлён.`);
-      await Promise.all([loadProducts(), loadOrders()]);
-    }
-
-    async function loadOrders() {
-      const { data, error } = await sb
-        .from('orders')
-        .select('*, products(name)')
-        .eq('master_id', currentMaster.id)
-        .order('created_at', { ascending: false });
-
-      const container = document.getElementById('ordersList');
-      if (error) {
-        container.innerHTML = `<p class="text-xs text-red-500">Ошибка заказов: ${error.message}</p>`;
-        return;
-      }
-
-      if (!data || data.length === 0) {
-        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-6">Заказов пока нет. Выберите товары во вкладке «Склад (-13%)».</p>`;
-        return;
-      }
-
-      container.innerHTML = data.map(o => `
-        <div class="p-3 bg-white border rounded-xl flex justify-between items-center shadow-sm">
-          <div>
-            <div class="font-semibold text-sm text-gray-800">${o.products?.name || 'Товар'}</div>
-            <div class="text-xs text-gray-500">${o.payment_type} · <strong class="text-gray-700">${formatKZT(o.total_amount_kzt)}</strong></div>
-          </div>
-          <span class="text-xs bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full font-medium">${o.status}</span>
+      html += `
+        <div class="date-chip ${isActive}" onclick="selectBookingDate('${dateKey}')">
+          <div class="d-day">${labelTop}</div>
+          <div class="d-num">${d.getDate()} ${monthsNames[d.getMonth()]}</div>
         </div>
-      `).join('');
+      `;
+    }
+    strip.innerHTML = html;
+    renderTimeSlots();
+  }
+
+  function selectBookingDate(dateKey) {
+    selectedDateStr = dateKey;
+    selectedTimeStr = "";
+    renderDateStrip();
+  }
+
+  function renderTimeSlots() {
+    const grid = document.getElementById("cbTimeGrid");
+    const busyHours = new Set();
+    masterExistingAppts.forEach(a => {
+      const dt = new Date(a.appointment_time);
+      const yyyy = dt.getFullYear();
+      const mm = String(dt.getMonth() + 1).padStart(2, "0");
+      const dd = String(dt.getDate()).padStart(2, "0");
+      if (`${yyyy}-${mm}-${dd}` === selectedDateStr) {
+        const hh = String(dt.getHours()).padStart(2, "0");
+        const min = String(dt.getMinutes()).padStart(2, "0");
+        busyHours.add(`${hh}:${min}`);
+      }
+    });
+
+    grid.innerHTML = STANDARD_SLOTS.map(slot => {
+      const isBusy = busyHours.has(slot);
+      if (!isBusy && !selectedTimeStr) {
+        selectedTimeStr = slot;
+      }
+      const isActive = !isBusy && selectedTimeStr === slot ? "active" : "";
+      const cls = isBusy ? "time-slot busy" : `time-slot ${isActive}`;
+      const clickAttr = isBusy ? "" : `onclick="selectBookingTime('${slot}')"`;
+      return `<div class="${cls}" ${clickAttr}>${slot}</div>`;
+    }).join("");
+  }
+
+  function selectBookingTime(slot) {
+    selectedTimeStr = slot;
+    renderTimeSlots();
+  }
+
+  async function checkClientReliability() {
+    const phone = document.getElementById("cbPhone").value.trim();
+    const noticeEl = document.getElementById("cbReliabilityNotice");
+    if (phone.length < 7) {
+      noticeEl.innerHTML = "";
+      clientStatus = "new";
+      refreshPaymentOptions();
+      return;
     }
 
-    function switchTab(tab) {
-      ['crm', 'shop', 'orders'].forEach(t => {
-        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
-        const btn = document.getElementById('tab-' + t);
-        if (t === tab) {
-          btn.className = "flex-1 py-3 text-center tab-active";
-        } else {
-          btn.className = "flex-1 py-3 text-center text-gray-500";
-        }
-      });
+    const { data } = await sb.from("appointments").select("status").eq("client_phone", phone);
+    const noShows = (data || []).filter(a => a.status === "Неявка").length;
+    const completed = (data || []).filter(a => a.status === "Выполнено").length;
+
+    if (noShows > 0) {
+      clientStatus = "blocked_cash";
+      noticeEl.innerHTML = `<span style="color:#be123c; font-weight:700;">🔴 Светофор надёжности: зафиксированы неявки (${noShows}). Запись с оплатой наличными без депозита недоступна.</span>`;
+      selectPaymentMode("kaspi");
+    } else if (completed > 0) {
+      clientStatus = "trusted";
+      noticeEl.innerHTML = `<span style="color:#0f766e; font-weight:600;">🟢 Надёжный клиент сети BeautyPro (${completed} визитов без отмен). Оплата наличными доступна без предоплаты.</span>`;
+    } else {
+      clientStatus = "new";
+      noticeEl.innerHTML = `<span style="color:#786b65;">🟡 Новый клиент сети BeautyPro. Доступна оплата наличными с подтверждением визита за 3 часа.</span>`;
+    }
+    refreshPaymentOptions();
+  }
+
+  function selectPaymentMode(mode) {
+    if (mode === "cash" && clientStatus === "blocked_cash") {
+      showToast("Для аккаунтов с неявками доступен только вариант с депозитом Kaspi", true);
+      return;
+    }
+    selectedPaymentMode = mode;
+    document.getElementById("optCash").classList.toggle("active", mode === "cash");
+    document.getElementById("optKaspi").classList.toggle("active", mode === "kaspi");
+    refreshPaymentOptions();
+  }
+
+  function refreshPaymentOptions() {
+    if (!bookingTargetMaster) return;
+    const optCashEl = document.getElementById("optCash");
+    optCashEl.classList.toggle("disabled", clientStatus === "blocked_cash");
+
+    const cashBox = document.getElementById("cashProtectionBox");
+    const kaspiBox = document.getElementById("kaspiDepositBox");
+
+    if (selectedPaymentMode === "cash") {
+      cashBox.style.display = "block";
+      kaspiBox.style.display = "none";
+      const cText = document.getElementById("cashProtectionText");
+      const cLabel = document.getElementById("cashConfirmLabel");
+
+      if (clientStatus === "trusted") {
+        cText.innerHTML = `Вы в зелёном списке проверенных клиентов! Оплата наличными у мастера без предоплаты. При визите вовремя начислим <b>+500 ₸ бонусов</b> на следующую процедуру.`;
+        cLabel.style.display = "none";
+      } else {
+        cText.innerHTML = `Оплата наличными на месте. Чтобы защитить время мастера: за <b>3 часа до визита</b> бот пришлёт запрос на подтверждение. Если не ответить — бронь автоматически сгорит. При визите вовремя дарим <b>+500 ₸ бонусов</b>!`;
+        cLabel.style.display = "block";
+      }
+    } else {
+      cashBox.style.display = "none";
+      kaspiBox.style.display = "block";
+      const settings = getLocalMeta("master_settings_" + bookingTargetMaster.id, { kaspiPhone: "+7 700 000 00 00", depositAmount: 1500 });
+      const depAmount = clientStatus === "blocked_cash" ? Math.max(Number(settings.depositAmount || 1500), 2000) : Math.max(Number(settings.depositAmount || 1500), 1000);
+      document.getElementById("kaspiDepositText").innerHTML = `Переведите возвратный задаток <b>${formatKZT(depAmount)}</b> через Kaspi по номеру: <b>${settings.kaspiPhone || "+7 700 000 00 00"}</b>. Остальную сумму можно оплатить наличными или картой у мастера.`;
+    }
+  }
+
+  async function submitClientBooking() {
+    if (!bookingTargetMaster) return;
+    const phone = document.getElementById("cbPhone").value.trim();
+    const name = document.getElementById("cbName").value.trim();
+    const svcVal = document.getElementById("cbService").value.split("|");
+
+    if (!selectedDateStr || !selectedTimeStr) {
+      showToast("Выберите свободную дату и время!", true);
+      return;
+    }
+    if (!phone || !name) {
+      showToast("Укажите ваше имя и телефон!", true);
+      return;
     }
 
-    function openProfileModal() {
-      document.getElementById('profileModal').classList.remove('hidden');
-      document.getElementById('profileModal').classList.add('flex');
-    }
-
-    function closeProfileModal() {
-      document.getElementById('profileModal').classList.add('hidden');
-      document.getElementById('profileModal').classList.remove('flex');
-    }
-
-    async function saveNewMaster() {
-      const name = document.getElementById('inputMasterName').value.trim();
-      const city = document.getElementById('inputMasterCity').value;
-      const spec = document.getElementById('inputMasterSpec').value.trim() || 'Мастер красоты';
-      if (!name) {
-        alert('Введите имя мастера');
+    if (selectedPaymentMode === "cash") {
+      if (clientStatus !== "trusted" && !document.getElementById("cbCashConfirm").checked) {
+        showToast("Подтвердите правило анти-неявки для оплаты наличными", true);
         return;
       }
+    } else {
+      if (!document.getElementById("cbKaspiConfirm").checked) {
+        showToast("Подтвердите перевод задатка Kaspi", true);
+        return;
+      }
+    }
 
-      const { data, error } = await sb.from('masters').insert([{
-        full_name: name,
-        city: city,
-        specialty: spec,
-        country: 'KZ'
+    const payLabel = selectedPaymentMode === "cash" ? " [Наличные • Автоподтверждение за 3ч]" : " [Задаток Kaspi ✓]";
+    const isoDateTime = new Date(`${selectedDateStr}T${selectedTimeStr}:00`).toISOString();
+
+    const { error } = await sb.from("appointments").insert([{
+      master_id: bookingTargetMaster.id,
+      client_name: name,
+      client_phone: phone,
+      service_name: svcVal[0] + payLabel,
+      price_kzt: Number(svcVal[1]),
+      appointment_time: isoDateTime,
+      status: "Запланировано"
+    }]);
+
+    if (error) {
+      showToast("Ошибка записи: " + error.message, true);
+      return;
+    }
+
+    masterExistingAppts.push({ appointment_time: isoDateTime, status: "Запланировано" });
+    renderTimeSlots();
+
+    document.getElementById("cbSuccessCard").style.display = "block";
+    document.getElementById("cbSuccessDetails").innerHTML = `
+      Мастер: <b>${bookingTargetMaster.full_name}</b><br/>
+      Услуга: <b>${svcVal[0]}</b> (${formatKZT(svcVal[1])})<br/>
+      Дата и время: <b>${selectedDateStr.split("-").reverse().join(".")} в ${selectedTimeStr}</b><br/>
+      Оплата: <b>${selectedPaymentMode === "cash" ? "Наличными у мастера (+500 ₸ бонусов за визит вовремя)" : "С задатком Kaspi"}</b>
+    `;
+    showToast("Вы успешно записаны!");
+  }
+
+  // =========================================================
+  // 2. РАБОЧИЙ КАБИНЕТ МАСТЕРА
+  // =========================================================
+  async function initMasterMode() {
+    document.getElementById("masterAppView").style.display = "block";
+    document.getElementById("bottomNav").style.display = "flex";
+
+    let tgUserId = 999000111;
+    let tgFullName = "Алия Смагулова (Демо-мастер)";
+
+    if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+      tgUserId = tg.initDataUnsafe.user.id;
+      const fn = tg.initDataUnsafe.user.first_name || "";
+      const ln = tg.initDataUnsafe.user.last_name || "";
+      tgFullName = (fn + " " + ln).trim() || "Мастер BeautyPro";
+    }
+
+    let { data: master } = await sb.from("masters").select("*").eq("telegram_id", tgUserId).maybeSingle();
+
+    if (!master) {
+      const { data: created, error: createErr } = await sb.from("masters").insert([{
+        telegram_id: tgUserId,
+        full_name: tgFullName,
+        country: "KZ",
+        city: "Алматы",
+        specialty: "Маникюр и педикюр",
+        total_revenue_kzt: 0,
+        installment_limit_kzt: 0
       }]).select().single();
 
-      if (error) {
-        alert('Ошибка создания профиля: ' + error.message);
+      if (createErr) {
+        showToast("Ошибка базы: " + createErr.message, true);
         return;
       }
-
-      currentMaster = data;
-      localStorage.setItem('beauty_kz_master_id', currentMaster.id);
-      closeProfileModal();
-      renderMasterHeader();
-      await Promise.all([loadAppointments(), loadOrders()]);
+      master = created;
     }
 
-    initApp();
-  </script>
+    currentMaster = master;
+    renderMasterHeader();
+    await Promise.all([loadAppointments(), loadProducts(), loadOrders()]);
+  }
+
+  function renderMasterHeader() {
+    if (!currentMaster) return;
+    document.getElementById("mName").textContent = currentMaster.full_name;
+    document.getElementById("mSpec").textContent = `${currentMaster.city || "Алматы"} • ${currentMaster.specialty || "Мастер"}`;
+    document.getElementById("mCityBadge").textContent = `${currentMaster.country || "KZ"} • KZT`;
+    document.getElementById("mRevenue").textContent = formatKZT(currentMaster.total_revenue_kzt);
+    document.getElementById("mLimit").textContent = formatKZT(currentMaster.installment_limit_kzt);
+  }
+
+  function getBookingUrl() {
+    const baseUrl = window.location.origin + window.location.pathname;
+    return `${baseUrl}?book=${currentMaster.id}`;
+  }
+
+  function copyClientBookingLink() {
+    if (!currentMaster) return;
+    const bookingUrl = getBookingUrl();
+    navigator.clipboard.writeText(bookingUrl).then(() => {
+      showToast("Ссылка для клиентов скопирована!");
+    }).catch(() => {
+      prompt("Скопируйте вашу персональную ссылку для клиентов:", bookingUrl);
+    });
+  }
+
+  function previewClientBooking() {
+    if (!currentMaster) return;
+    initClientBookingMode(currentMaster.id);
+  }
+
+  async function loadAppointments() {
+    if (!currentMaster) return;
+    const { data, error } = await sb
+      .from("appointments")
+      .select("*")
+      .eq("master_id", currentMaster.id)
+      .order("appointment_time", { ascending: false });
+
+    const listEl = document.getElementById("apptsList");
+    if (error || !data || data.length === 0) {
+      listEl.innerHTML = `<div class="card" style="color:var(--muted); text-align:center;">Записей пока нет. Нажмите <b>«+ Запись»</b> или нажмите 👁️ в шапке, чтобы протестировать запись глазами клиента.</div>`;
+      return;
+    }
+
+    const phoneStats = {};
+    data.forEach(a => {
+      if (!a.client_phone) return;
+      if (!phoneStats[a.client_phone]) phoneStats[a.client_phone] = { done: 0, noshow: 0 };
+      if (a.status === "Выполнено") phoneStats[a.client_phone].done++;
+      if (a.status === "Неявка") phoneStats[a.client_phone].noshow++;
+    });
+
+    const formulas = getLocalMeta("formulas_" + currentMaster.id, {});
+
+    listEl.innerHTML = data.map(a => {
+      const dt = new Date(a.appointment_time).toLocaleString("ru-RU", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" });
+      const st = a.client_phone && phoneStats[a.client_phone] ? phoneStats[a.client_phone] : { done: 0, noshow: 0 };
+
+      let dotClass = "dot-yellow";
+      let dotTitle = "Новый клиент";
+      if (st.noshow > 0) { dotClass = "dot-red"; dotTitle = "Были неявки — нужен депозит"; }
+      else if (st.done > 0) { dotClass = "dot-green"; dotTitle = "Надёжный клиент"; }
+
+      let pillClass = "pill-plan";
+      if (a.status === "Выполнено") pillClass = "pill-done";
+      if (a.status === "Неявка") pillClass = "pill-noshow";
+
+      const formulaText = formulas[a.id] || formulas["phone_" + a.client_phone] || "";
+
+      return `
+        <div class="card">
+          <div class="appt-top">
+            <div>
+              <div class="client-title">
+                <span class="traffic-dot ${dotClass}" title="${dotTitle}"></span>
+                <span>${a.client_name}</span>
+              </div>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px;">🕒 ${dt} • ${a.client_phone || "без телефона"}</div>
+            </div>
+            <span class="pill ${pillClass}">${a.status}</span>
+          </div>
+
+          <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:500;">${a.service_name}</span>
+            <b style="color:var(--emerald);">${formatKZT(a.price_kzt)}</b>
+          </div>
+
+          ${formulaText ? `<div class="formula-box">🧪 <b>Формула:</b> ${formulaText}</div>` : ""}
+
+          <div class="appt-actions">
+            ${a.status === "Запланировано" ? `
+              <button class="btn btn-emerald btn-sm" onclick="updateApptStatus('${a.id}', 'Выполнено')">✅ Завершить</button>
+              <button class="btn btn-rose btn-sm" onclick="updateApptStatus('${a.id}', 'Неявка')">🚫 Неявка</button>
+            ` : ""}
+            <button class="btn btn-soft btn-sm" onclick="openFormulaModal('${a.id}', '${a.client_name}', '${a.client_phone || ""}')">🧪 Формула</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function updateApptStatus(apptId, newStatus) {
+    const { error } = await sb.from("appointments").update({ status: newStatus }).eq("id", apptId);
+    if (error) {
+      showToast("Ошибка: " + error.message, true);
+      return;
+    }
+
+    if (newStatus === "Выполнено") {
+      const { data: updatedMaster } = await sb.from("masters").select("*").eq("id", currentMaster.id).single();
+      if (updatedMaster) {
+        currentMaster = updatedMaster;
+        renderMasterHeader();
+      }
+      showToast("Визит завершён! Лимит рассрочки увеличен.");
+    } else if (newStatus === "Неявка") {
+      showToast("Неявка зафиксирована в светофоре.", true);
+    }
+    await loadAppointments();
+  }
+
+  function openNewApptModal() {
+    const now = new Date(Date.now() + 3600000);
+    document.getElementById("naTime").value = now.toISOString().slice(0, 16);
+    document.getElementById("modalNewAppt").classList.add("open");
+  }
+
+  async function createMasterAppt() {
+    const cname = document.getElementById("naClientName").value.trim();
+    const cphone = document.getElementById("naClientPhone").value.trim();
+    const svc = document.getElementById("naService").value.trim();
+    const price = Number(document.getElementById("naPrice").value || 0);
+    const timeVal = document.getElementById("naTime").value;
+    const formula = document.getElementById("naFormula").value.trim();
+
+    if (!cname || !svc || !timeVal) {
+      showToast("Заполните имя, услугу и время", true);
+      return;
+    }
+
+    const { data, error } = await sb.from("appointments").insert([{
+      master_id: currentMaster.id,
+      client_name: cname,
+      client_phone: cphone,
+      service_name: svc,
+      price_kzt: price,
+      appointment_time: new Date(timeVal).toISOString(),
+      status: "Запланировано"
+    }]).select().single();
+
+    if (error) {
+      showToast("Ошибка сохранения: " + error.message, true);
+      return;
+    }
+
+    if (formula && data) {
+      const formulas = getLocalMeta("formulas_" + currentMaster.id, {});
+      formulas[data.id] = formula;
+      if (cphone) formulas["phone_" + cphone] = formula;
+      setLocalMeta("formulas_" + currentMaster.id, formulas);
+    }
+
+    closeModal("modalNewAppt");
+    document.getElementById("naClientName").value = "";
+    document.getElementById("naFormula").value = "";
+    showToast("Запись добавлена!");
+    await loadAppointments();
+  }
+
+  let editingFormulaPhone = "";
+  function openFormulaModal(apptId, clientName, clientPhone) {
+    editingApptId = apptId;
+    editingFormulaPhone = clientPhone;
+    const formulas = getLocalMeta("formulas_" + currentMaster.id, {});
+    document.getElementById("fClientTitle").textContent = `Клиент: ${clientName}`;
+    document.getElementById("fText").value = formulas[apptId] || (clientPhone ? formulas["phone_" + clientPhone] : "") || "";
+    document.getElementById("modalFormula").classList.add("open");
+  }
+
+  function saveFormula() {
+    const txt = document.getElementById("fText").value.trim();
+    const formulas = getLocalMeta("formulas_" + currentMaster.id, {});
+    formulas[editingApptId] = txt;
+    if (editingFormulaPhone) formulas["phone_" + editingFormulaPhone] = txt;
+    setLocalMeta("formulas_" + currentMaster.id, formulas);
+    closeModal("modalFormula");
+    showToast("Формула сохранена!");
+    loadAppointments();
+  }
+
+  function openSettingsModal() {
+    const settings = getLocalMeta("master_settings_" + currentMaster.id, { kaspiPhone: "+7 700 000 00 00", depositAmount: 1500 });
+    document.getElementById("setFullName").value = currentMaster.full_name || "";
+    document.getElementById("setCity").value = currentMaster.city || "Алматы";
+    document.getElementById("setSpecialty").value = currentMaster.specialty || "";
+    document.getElementById("setKaspiPhone").value = settings.kaspiPhone || "";
+    document.getElementById("setDepositAmount").value = settings.depositAmount || 0;
+    document.getElementById("modalSettings").classList.add("open");
+  }
+
+  async function saveMasterSettings() {
+    const fullName = document.getElementById("setFullName").value.trim();
+    const city = document.getElementById("setCity").value;
+    const specialty = document.getElementById("setSpecialty").value.trim();
+    const kaspiPhone = document.getElementById("setKaspiPhone").value.trim();
+    const depositAmount = Number(document.getElementById("setDepositAmount").value || 0);
+
+    setLocalMeta("master_settings_" + currentMaster.id, { kaspiPhone, depositAmount });
+
+    const { data, error } = await sb.from("masters").update({
+      full_name: fullName || currentMaster.full_name,
+      city: city,
+      specialty: specialty
+    }).eq("id", currentMaster.id).select().single();
+
+    if (!error && data) {
+      currentMaster = data;
+      renderMasterHeader();
+    }
+    closeModal("modalSettings");
+    showToast("Настройки сохранены!");
+  }
+
+  async function loadProducts() {
+    const { data } = await sb.from("products").select("*").eq("country", "KZ").order("category", { ascending: false });
+    allProducts = data || [];
+    renderProducts();
+  }
+
+  function filterProducts(cat, btn) {
+    currentProductFilter = cat;
+    document.querySelectorAll(".fpill").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    renderProducts();
+  }
+
+  function renderProducts() {
+    const listEl = document.getElementById("productsList");
+    const items = currentProductFilter === "Все" ? allProducts : allProducts.filter(p => p.category === currentProductFilter);
+
+    if (items.length === 0) {
+      listEl.innerHTML = `<div class="card" style="color:var(--muted);">Товары загружаются...</div>`;
+      return;
+    }
+
+    const userLimit = Number(currentMaster ? currentMaster.installment_limit_kzt : 0);
+
+    listEl.innerHTML = items.map(p => {
+      const canInstallment = p.is_installment_eligible && userLimit >= Number(p.master_price_kzt);
+      const saving = Number(p.market_price_kzt) - Number(p.master_price_kzt);
+
+      return `
+        <div class="card">
+          <div class="appt-top">
+            <span class="pill pill-plan">${p.category}</span>
+            <span style="font-size:12px; color:var(--muted);">На складе: <b>${p.stock_qty} шт.</b></span>
+          </div>
+          <div style="font-weight:700; font-size:15px; margin-top:4px;">${p.name}</div>
+          <div class="price-row">
+            <span class="price-now">${formatKZT(p.master_price_kzt)}</span>
+            <span class="price-old">${formatKZT(p.market_price_kzt)}</span>
+            <span class="pill pill-done">Выгода ${formatKZT(saving)}</span>
+          </div>
+
+          <div class="appt-actions">
+            <button class="btn btn-primary btn-sm" onclick="placeOrder('${p.id}', ${p.master_price_kzt}, ${p.stock_qty}, 'Оплата сразу')">🛒 Заказать (-13%)</button>
+            ${p.is_installment_eligible ? (
+              canInstallment
+                ? `<button class="btn btn-gold btn-sm" onclick="placeOrder('${p.id}', ${p.master_price_kzt}, ${p.stock_qty}, 'Рассрочка 0%')">⚡ В рассрочку 0%</button>`
+                : `<button class="btn btn-soft btn-sm" disabled style="opacity:0.6;">Лимит от ${formatKZT(p.master_price_kzt)}</button>`
+            ) : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function placeOrder(productId, price, currentStock, payType) {
+    if (currentStock <= 0) {
+      showToast("Товар временно закончился на складе", true);
+      return;
+    }
+
+    const { error } = await sb.from("orders").insert([{
+      master_id: currentMaster.id,
+      product_id: productId,
+      quantity: 1,
+      total_amount_kzt: price,
+      payment_type: payType,
+      status: "Новый"
+    }]);
+
+    if (error) {
+      showToast("Ошибка заказа: " + error.message, true);
+      return;
+    }
+
+    await sb.from("products").update({ stock_qty: currentStock - 1 }).eq("id", productId);
+    showToast(`Заказ оформлен (${payType})!`);
+    await Promise.all([loadProducts(), loadOrders()]);
+  }
+
+  async function loadOrders() {
+    if (!currentMaster) return;
+    const { data } = await sb
+      .from("orders")
+      .select("*, products(name)")
+      .eq("master_id", currentMaster.id)
+      .order("created_at", { ascending: false });
+
+    const listEl = document.getElementById("ordersList");
+    if (!data || data.length === 0) {
+      listEl.innerHTML = `<div class="card" style="color:var(--muted); text-align:center;">Заказов пока нет. Выберите расходники со скидкой 13% во вкладке «Склад».</div>`;
+      return;
+    }
+
+    listEl.innerHTML = data.map(o => {
+      const dt = new Date(o.created_at).toLocaleDateString("ru-RU");
+      const pname = o.products ? o.products.name : "Товар со склада";
+      return `
+        <div class="card">
+          <div class="appt-top">
+            <b>${pname}</b>
+            <span class="pill pill-kaspi">${o.payment_type}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:13px;">
+            <span style="color:var(--muted);">${dt} • Статус: ${o.status}</span>
+            <b style="color:var(--emerald);">${formatKZT(o.total_amount_kzt)}</b>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function switchTab(tabId, btn) {
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+    document.getElementById("tab-" + tabId).classList.add("active");
+    btn.classList.add("active");
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("open");
+  }
+
+  initApp();
+</script>
 </body>
 </html>
