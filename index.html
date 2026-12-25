@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BeautyPro KZ — CRM и B2B-поставки для мастеров</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f3f4f6; }
+    .tab-active { color: #059669; border-bottom: 2px solid #059669; font-weight: 600; }
+  </style>
+</head>
+<body class="pb-20">
+  <div class="max-w-md mx-auto bg-white min-h-screen shadow-lg flex flex-col">
+    <!-- Шапка -->
+    <header class="bg-emerald-700 text-white p-4 rounded-b-2xl shadow">
+      <div class="flex justify-between items-center">
+        <div>
+          <span class="text-xs uppercase tracking-wider bg-emerald-800 px-2 py-0.5 rounded">Казахстан · KZT</span>
+          <h1 class="text-lg font-bold mt-1" id="masterNameDisplay">Загрузка профиля...</h1>
+          <p class="text-xs text-emerald-100" id="masterCityDisplay">Алматы · Маникюр и педикюр</p>
+        </div>
+        <button onclick="openProfileModal()" class="bg-emerald-600 hover:bg-emerald-500 text-xs px-3 py-1.5 rounded-lg border border-emerald-400">
+          Сменить мастера
+        </button>
+      </div>
+
+      <!-- Финансовый блок и скоринг -->
+      <div class="grid grid-cols-2 gap-3 mt-4 bg-emerald-800/70 p-3 rounded-xl">
+        <div>
+          <div class="text-xs text-emerald-200">Подтверждённый оборот</div>
+          <div class="text-lg font-bold" id="revenueDisplay">0 ₸</div>
+        </div>
+        <div>
+          <div class="text-xs text-emerald-200">Лимит рассрочки (0%)</div>
+          <div class="text-lg font-bold text-amber-300" id="limitDisplay">0 ₸</div>
+        </div>
+      </div>
+      <div class="mt-2 text-[11px] text-emerald-100">
+        💡 Завершайте записи в календаре — лимит рассрочки на оборудование растёт автоматически (30% от оборота).
+      </div>
+    </header>
+
+    <!-- Навигация -->
+    <nav class="flex border-b bg-white sticky top-0 z-10 text-sm">
+      <button onclick="switchTab('crm')" id="tab-crm" class="flex-1 py-3 text-center tab-active">📅 Записи</button>
+      <button onclick="switchTab('shop')" id="tab-shop" class="flex-1 py-3 text-center text-gray-500">🛍 Склад (-13%)</button>
+      <button onclick="switchTab('orders')" id="tab-orders" class="flex-1 py-3 text-center text-gray-500">📦 Заказы</button>
+    </nav>
+
+    <!-- Вкладка 1: CRM Записи -->
+    <main id="view-crm" class="p-4 flex-1 space-y-4">
+      <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200">
+        <h2 class="text-sm font-semibold text-gray-800 mb-2.5">+ Новая запись клиента</h2>
+        <div class="space-y-2.5">
+          <input id="clientName" type="text" placeholder="Имя клиента (например, Айгерим)" class="w-full p-2.5 text-sm border rounded-lg bg-white" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="serviceName" type="text" placeholder="Услуга (Маникюр)" class="w-full p-2.5 text-sm border rounded-lg bg-white" />
+            <input id="servicePrice" type="number" placeholder="Цена, ₸ (8000)" class="w-full p-2.5 text-sm border rounded-lg bg-white" />
+          </div>
+          <button onclick="addAppointment()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 rounded-lg text-sm transition">
+            Добавить в расписание
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="text-sm font-semibold text-gray-700">Мои записи</h3>
+          <span class="text-xs text-gray-400" id="appCount">0 шт.</span>
+        </div>
+        <div id="appointmentsList" class="space-y-2.5">
+          <p class="text-xs text-gray-400 text-center py-6">Загрузка записей...</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Вкладка 2: B2B Магазин (экономия 13%) -->
+    <main id="view-shop" class="p-4 flex-1 space-y-4 hidden">
+      <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs text-amber-900">
+        <strong>Прямые поставки со склада в Алматы:</strong> ваша цена на <strong>13% ниже</strong> рынка и дилеров. Оборудование доступно в рассрочку 0% в пределах вашего лимита.
+      </div>
+
+      <div class="flex gap-2 text-xs">
+        <button onclick="filterProducts('ALL')" class="px-3 py-1.5 rounded-full bg-emerald-600 text-white font-medium" id="flt-ALL">Все товары</button>
+        <button onclick="filterProducts('Расходники')" class="px-3 py-1.5 rounded-full bg-gray-200 text-gray-700" id="flt-Расходники">Расходники</button>
+        <button onclick="filterProducts('Оборудование')" class="px-3 py-1.5 rounded-full bg-gray-200 text-gray-700" id="flt-Оборудование">Оборудование</button>
+      </div>
+
+      <div id="productsList" class="space-y-3">
+        <p class="text-xs text-gray-400 text-center py-6">Загрузка каталога склада...</p>
+      </div>
+    </main>
+
+    <!-- Вкладка 3: Заказы и рассрочки -->
+    <main id="view-orders" class="p-4 flex-1 space-y-3 hidden">
+      <h2 class="text-sm font-semibold text-gray-700">История закупок и рассрочек</h2>
+      <div id="ordersList" class="space-y-2.5">
+        <p class="text-xs text-gray-400 text-center py-6">Загрузка заказов...</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- Модальное окно профиля мастера -->
+  <div id="profileModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-sm space-y-3">
+      <h3 class="font-bold text-base">Профиль мастера (Казахстан)</h3>
+      <p class="text-xs text-gray-500">Введите данные для тестирования работы CRM и скоринга:</p>
+      <input id="inputMasterName" type="text" placeholder="Имя мастера (Алия Смагулова)" class="w-full p-2.5 text-sm border rounded-lg" />
+      <select id="inputMasterCity" class="w-full p-2.5 text-sm border rounded-lg bg-white">
+        <option value="Алматы">Алматы</option>
+        <option value="Астана">Астана</option>
+        <option value="Шымкент">Шымкент</option>
+        <option value="Караганда">Караганда</option>
+      </select>
+      <input id="inputMasterSpec" type="text" placeholder="Специализация (Маникюр / Барбер)" class="w-full p-2.5 text-sm border rounded-lg" />
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeProfileModal()" class="flex-1 py-2 text-sm border rounded-lg text-gray-600">Отмена</button>
+        <button onclick="saveNewMaster()" class="flex-1 py-2 text-sm bg-emerald-600 text-white rounded-lg font-medium">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://pomnyltecacqmlrishut.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_sJFtLFekpagdEMOktHmcJA_-CJIQxai";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentMaster = null;
+    let allProducts = [];
+    let currentFilter = 'ALL';
+
+    function formatKZT(val) {
+      return Number(val || 0).toLocaleString('ru-RU') + ' ₸';
+    }
+
+    async function initApp() {
+      const savedId = localStorage.getItem('beauty_kz_master_id');
+      if (savedId) {
+        const { data } = await sb.from('masters').select('*').eq('id', savedId).single();
+        if (data) currentMaster = data;
+      }
+
+      if (!currentMaster) {
+        const { data: list } = await sb.from('masters').select('*').limit(1);
+        if (list && list.length > 0) {
+          currentMaster = list[0];
+        } else {
+          const { data: created, error } = await sb.from('masters').insert([{
+            full_name: 'Алия Смагулова (Демо-мастер)',
+            city: 'Алматы',
+            specialty: 'Маникюр и педикюр',
+            country: 'KZ'
+          }]).select().single();
+          if (error) {
+            alert('Ошибка доступа к таблице masters. Проверьте настройки RLS в Supabase: ' + error.message);
+            return;
+          }
+          currentMaster = created;
+        }
+        localStorage.setItem('beauty_kz_master_id', currentMaster.id);
+      }
+
+      renderMasterHeader();
+      await Promise.all([loadAppointments(), loadProducts(), loadOrders()]);
+    }
+
+    function renderMasterHeader() {
+      if (!currentMaster) return;
+      document.getElementById('masterNameDisplay').innerText = currentMaster.full_name;
+      document.getElementById('masterCityDisplay').innerText = `${currentMaster.city} · ${currentMaster.specialty}`;
+      document.getElementById('revenueDisplay').innerText = formatKZT(currentMaster.total_revenue_kzt);
+      document.getElementById('limitDisplay').innerText = formatKZT(currentMaster.installment_limit_kzt);
+    }
+
+    async function refreshMaster() {
+      const { data } = await sb.from('masters').select('*').eq('id', currentMaster.id).single();
+      if (data) {
+        currentMaster = data;
+        renderMasterHeader();
+      }
+    }
+
+    async function loadAppointments() {
+      const { data, error } = await sb
+        .from('appointments')
+        .select('*')
+        .eq('master_id', currentMaster.id)
+        .order('created_at', { ascending: false });
+
+      const container = document.getElementById('appointmentsList');
+      if (error) {
+        container.innerHTML = `<p class="text-xs text-red-500">Ошибка загрузки: ${error.message}</p>`;
+        return;
+      }
+
+      document.getElementById('appCount').innerText = `${data.length} шт.`;
+      if (data.length === 0) {
+        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-6">Пока нет записей. Добавьте первого клиента выше!</p>`;
+        return;
+      }
+
+      container.innerHTML = data.map(app => {
+        const isDone = app.status === 'Выполнено';
+        return `
+          <div class="p-3 bg-white border rounded-xl flex justify-between items-center shadow-sm">
+            <div>
+              <div class="font-semibold text-sm text-gray-800">${app.client_name}</div>
+              <div class="text-xs text-gray-500">${app.service_name} · <strong class="text-gray-700">${formatKZT(app.price_kzt)}</strong></div>
+            </div>
+            <div>
+              ${isDone 
+                ? `<span class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-medium">✓ Выполнено</span>`
+                : `<button onclick="completeAppointment('${app.id}')" class="text-xs bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg font-medium">Завершить</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function addAppointment() {
+      const clientName = document.getElementById('clientName').value.trim();
+      const serviceName = document.getElementById('serviceName').value.trim();
+      const price = Number(document.getElementById('servicePrice').value);
+
+      if (!clientName || !serviceName || !price) {
+        alert('Заполните имя клиента, услугу и цену в тенге');
+        return;
+      }
+
+      const { error } = await sb.from('appointments').insert([{
+        master_id: currentMaster.id,
+        client_name: clientName,
+        service_name: serviceName,
+        price_kzt: price,
+        appointment_time: new Date().toISOString(),
+        status: 'Запланировано'
+      }]);
+
+      if (error) {
+        alert('Ошибка добавления: ' + error.message);
+        return;
+      }
+
+      document.getElementById('clientName').value = '';
+      document.getElementById('serviceName').value = '';
+      document.getElementById('servicePrice').value = '';
+      await loadAppointments();
+    }
+
+    async function completeAppointment(appId) {
+      const { error } = await sb
+        .from('appointments')
+        .update({ status: 'Выполнено' })
+        .eq('id', appId);
+
+      if (error) {
+        alert('Ошибка обновления статуса: ' + error.message);
+        return;
+      }
+
+      await refreshMaster();
+      await loadAppointments();
+      renderProducts();
+    }
+
+    async function loadProducts() {
+      const { data, error } = await sb
+        .from('products')
+        .select('*')
+        .eq('country', 'KZ')
+        .order('category', { ascending: false });
+
+      if (error) {
+        document.getElementById('productsList').innerHTML = `<p class="text-xs text-red-500">Ошибка склада: ${error.message}</p>`;
+        return;
+      }
+      allProducts = data || [];
+      renderProducts();
+    }
+
+    function filterProducts(cat) {
+      currentFilter = cat;
+      ['ALL', 'Расходники', 'Оборудование'].forEach(id => {
+        const btn = document.getElementById('flt-' + id);
+        if (id === cat) {
+          btn.className = "px-3 py-1.5 rounded-full bg-emerald-600 text-white font-medium";
+        } else {
+          btn.className = "px-3 py-1.5 rounded-full bg-gray-200 text-gray-700";
+        }
+      });
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const container = document.getElementById('productsList');
+      const filtered = currentFilter === 'ALL' ? allProducts : allProducts.filter(p => p.category === currentFilter);
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-6">Товары не найдены</p>`;
+        return;
+      }
+
+      const limit = Number(currentMaster?.installment_limit_kzt || 0);
+
+      container.innerHTML = filtered.map(p => {
+        const canInstallment = p.is_installment_eligible && limit >= Number(p.master_price_kzt);
+        const saving = Number(p.market_price_kzt) - Number(p.master_price_kzt);
+        return `
+          <div class="p-3.5 bg-white border rounded-xl shadow-sm space-y-2">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <span class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded ${p.category === 'Оборудование' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">${p.category}</span>
+                <h4 class="font-semibold text-sm text-gray-800 mt-1">${p.name}</h4>
+              </div>
+              <span class="text-[11px] text-gray-400 whitespace-nowrap">Склад: ${p.stock_qty} шт.</span>
+            </div>
+
+            <div class="flex items-baseline gap-2">
+              <span class="text-base font-bold text-emerald-700">${formatKZT(p.master_price_kzt)}</span>
+              <span class="text-xs text-gray-400 line-through">${formatKZT(p.market_price_kzt)}</span>
+              <span class="text-[11px] text-emerald-600 font-medium">Выгода ${formatKZT(saving)}</span>
+            </div>
+
+            <div class="flex gap-2 pt-1">
+              <button onclick="createOrder('${p.id}', ${p.master_price_kzt}, 'Оплата сразу', ${p.stock_qty})" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs py-2 rounded-lg font-medium">
+                Заказать со склада
+              </button>
+              ${p.is_installment_eligible ? (
+                canInstallment
+                  ? `<button onclick="createOrder('${p.id}', ${p.master_price_kzt}, 'Рассрочка 0%', ${p.stock_qty})" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white text-xs py-2 rounded-lg font-medium">В рассрочку 0%</button>`
+                  : `<button disabled class="flex-1 bg-gray-100 text-gray-400 text-[11px] py-2 rounded-lg cursor-not-allowed">Нужен лимит ${formatKZT(p.master_price_kzt)}</button>`
+              ) : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function createOrder(productId, price, paymentType, currentStock) {
+      if (currentStock <= 0) {
+        alert('Товар временно закончился на складе');
+        return;
+      }
+
+      const { error: orderErr } = await sb.from('orders').insert([{
+        master_id: currentMaster.id,
+        product_id: productId,
+        quantity: 1,
+        total_amount_kzt: price,
+        payment_type: paymentType,
+        status: 'Принят складом'
+      }]);
+
+      if (orderErr) {
+        alert('Ошибка оформления заказа: ' + orderErr.message);
+        return;
+      }
+
+      await sb.from('products').update({ stock_qty: currentStock - 1 }).eq('id', productId);
+
+      if (paymentType === 'Рассрочка 0%') {
+        const newLimit = Math.max(0, Number(currentMaster.installment_limit_kzt) - Number(price));
+        await sb.from('masters').update({ installment_limit_kzt: newLimit }).eq('id', currentMaster.id);
+        await refreshMaster();
+      }
+
+      alert(`Заказ оформлен (${paymentType})! Остаток на складе обновлён.`);
+      await Promise.all([loadProducts(), loadOrders()]);
+    }
+
+    async function loadOrders() {
+      const { data, error } = await sb
+        .from('orders')
+        .select('*, products(name)')
+        .eq('master_id', currentMaster.id)
+        .order('created_at', { ascending: false });
+
+      const container = document.getElementById('ordersList');
+      if (error) {
+        container.innerHTML = `<p class="text-xs text-red-500">Ошибка заказов: ${error.message}</p>`;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-6">Заказов пока нет. Выберите товары во вкладке «Склад (-13%)».</p>`;
+        return;
+      }
+
+      container.innerHTML = data.map(o => `
+        <div class="p-3 bg-white border rounded-xl flex justify-between items-center shadow-sm">
+          <div>
+            <div class="font-semibold text-sm text-gray-800">${o.products?.name || 'Товар'}</div>
+            <div class="text-xs text-gray-500">${o.payment_type} · <strong class="text-gray-700">${formatKZT(o.total_amount_kzt)}</strong></div>
+          </div>
+          <span class="text-xs bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full font-medium">${o.status}</span>
+        </div>
+      `).join('');
+    }
+
+    function switchTab(tab) {
+      ['crm', 'shop', 'orders'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        if (t === tab) {
+          btn.className = "flex-1 py-3 text-center tab-active";
+        } else {
+          btn.className = "flex-1 py-3 text-center text-gray-500";
+        }
+      });
+    }
+
+    function openProfileModal() {
+      document.getElementById('profileModal').classList.remove('hidden');
+      document.getElementById('profileModal').classList.add('flex');
+    }
+
+    function closeProfileModal() {
+      document.getElementById('profileModal').classList.add('hidden');
+      document.getElementById('profileModal').classList.remove('flex');
+    }
+
+    async function saveNewMaster() {
+      const name = document.getElementById('inputMasterName').value.trim();
+      const city = document.getElementById('inputMasterCity').value;
+      const spec = document.getElementById('inputMasterSpec').value.trim() || 'Мастер красоты';
+      if (!name) {
+        alert('Введите имя мастера');
+        return;
+      }
+
+      const { data, error } = await sb.from('masters').insert([{
+        full_name: name,
+        city: city,
+        specialty: spec,
+        country: 'KZ'
+      }]).select().single();
+
+      if (error) {
+        alert('Ошибка создания профиля: ' + error.message);
+        return;
+      }
+
+      currentMaster = data;
+      localStorage.setItem('beauty_kz_master_id', currentMaster.id);
+      closeProfileModal();
+      renderMasterHeader();
+      await Promise.all([loadAppointments(), loadOrders()]);
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
